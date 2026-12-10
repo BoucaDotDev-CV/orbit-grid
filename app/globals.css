@@ -175,6 +175,48 @@ button svg, .icon-button svg { flex: 0 0 auto; }
 .brief { margin-top: 15px; color: #bcc7df; line-height: 1.56; }
 .brief code, .hint-panel code { color: #a6f2f2; font: .84em/1.5 var(--mono); background: #142a37; padding: .12em .26em; border-radius: 3px; overflow-wrap: anywhere; }
 
+.css-help-trigger {
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: .24em;
+  cursor: help;
+}
+.css-help-trigger:hover { color: var(--cyan); }
+.css-help-tooltip {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  gap: 7px;
+  width: min(20rem, calc(100vw - 16px));
+  padding: 11px 12px;
+  border: 1px solid #3b697a;
+  border-radius: 8px;
+  background: #131e31;
+  box-shadow: 0 8px 24px #020711b3;
+  color: #d7e2f4;
+  font: .875rem/1.45 var(--sans);
+  text-align: left;
+}
+.css-help-tooltip::before { content: ""; position: absolute; inset-inline: 0; height: 6px; }
+.css-help-tooltip[data-placement="below"]::before { bottom: 100%; }
+.css-help-tooltip[data-placement="above"]::before { top: 100%; }
+.css-help-tooltip strong { color: var(--cyan); font: 650 .82rem/1.3 var(--mono); }
+.css-help .css-help-tooltip code {
+  padding: 6px 8px;
+  border: 1px solid #284253;
+  border-radius: 5px;
+  background: #0c1525;
+  color: #aff5f2;
+  font: .78rem/1.45 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .workbench { grid-area: workbench; min-width: 0; }
 .editor, .board-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
 .panel-heading {

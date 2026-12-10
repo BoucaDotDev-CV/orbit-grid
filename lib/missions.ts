@@ -356,7 +356,7 @@ export const missions: Mission[] = [
   {
     title: "Modular escape route", concept: "Mixed implicit placement",
     brief: "Use two equal columns and a 72px first row, then alternate 64px and 96px implicit rows. Keep the relay across the first row and place the sensor and habitat in row 3. Cargo occupies row 2.",
-    hint: "The relay and cargo need two-column spans. Giving the sensor and habitat explicit cells in row 3 creates both implicit rows.",
+    hint: "Size the implicit rows with `grid-auto-rows`. The relay and cargo need two-column spans. Giving the sensor and habitat explicit cells in row 3 creates both implicit rows.",
     items: ["relay", "cargo", "sensor", "habitat"],
     setup: { deck: "grid-template: 72px / repeat(2, 1fr);", relay: "grid-area: 1 / 1 / 2 / 3;", cargo: "grid-column: 1;", sensor: "grid-area: 1 / 2;", habitat: "grid-column: 2;" },
     solution: { deck: "grid-auto-rows: 64px 96px;", cargo: "grid-area: 2 / 1 / 3 / 3;", sensor: "grid-area: 3 / 1;", habitat: "grid-area: 3 / 2;" },

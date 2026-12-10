@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { deckDefaults, maxInput, prepareDraft, sameBox, sameLayout } from "@/lib/css-grid";
 import { type Declarations, type Scope, missions, modules, sectors } from "@/lib/missions";
 import { Board, type MeasuredBay } from "./board";
+import { CssHelpProvider, CssReferenceText } from "./css-help";
 import { Icon } from "./icons";
 
 const saveKey = "orbit-grid-campaign-v1";
@@ -43,10 +44,6 @@ function readCampaign(): Campaign {
   } catch {
     return initialCampaign;
   }
-}
-
-function RichText({ value }: { value: string }) {
-  return value.split("`").map((part, index) => index % 2 ? <code key={index}>{part}</code> : part);
 }
 
 function MissionLog({ current, completed, select }: {
@@ -208,7 +205,7 @@ export function OrbitGame() {
   }
 
   return (
-    <>
+    <CssHelpProvider>
       <header className="site-header">
         <div className="header-inner">
           <div className="brand">
@@ -243,8 +240,8 @@ export function OrbitGame() {
               {completedCurrent && <span className="cleared-label"><Icon name="check" size={15} /> Cleared</span>}
             </div>
             <h1 id="mission-title" ref={titleRef} tabIndex={-1}>{mission.title}</h1>
-            <span className="concept"><Icon name="code" size={15} /> {mission.concept}</span>
-            <p className="brief"><RichText value={mission.brief} /></p>
+            <span className="concept"><Icon name="code" size={15} /><span><CssReferenceText key={current} value={mission.concept} label /></span></span>
+            <p className="brief"><CssReferenceText key={current} value={mission.brief} /></p>
           </section>
 
           <div className="board-slot">
@@ -289,7 +286,7 @@ export function OrbitGame() {
               </div>
             </div>
 
-            <div id="mission-hint" className="hint-panel" hidden={!hint}><Icon name="bulb" size={19} /><p><RichText value={mission.hint} /></p></div>
+            <div id="mission-hint" className="hint-panel" hidden={!hint}><Icon name="bulb" size={19} /><p><CssReferenceText key={current} value={mission.hint} /></p></div>
 
             <div className={`feedback feedback-${feedback.kind}`} role="status">
               <Icon name={feedback.kind === "success" ? "check" : "info"} size={18} />
@@ -336,6 +333,6 @@ export function OrbitGame() {
           if (sameSector) setDialog(null);
         }} />
       </Dialog>
-    </>
+    </CssHelpProvider>
   );
 }
