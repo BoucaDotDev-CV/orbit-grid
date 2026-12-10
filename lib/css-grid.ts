@@ -1,13 +1,18 @@
+import { type CssTerm } from "./css-reference";
 import { type Declarations, type Mission, type Scope } from "./missions";
 
-const deckProperties = new Set([
+const deckProperties = new Set<string>([
   "grid", "grid-template", "grid-template-columns", "grid-template-rows", "grid-template-areas",
   "grid-auto-rows", "grid-auto-columns", "grid-auto-flow", "gap", "row-gap", "column-gap",
-]);
-const moduleProperties = new Set([
+] satisfies CssTerm[]);
+const moduleProperties = new Set<string>([
   "grid-area", "grid-column", "grid-column-start", "grid-column-end",
   "grid-row", "grid-row-start", "grid-row-end", "order",
-]);
+] satisfies CssTerm[]);
+
+export function isGridProperty(property: string): property is CssTerm {
+  return deckProperties.has(property) || moduleProperties.has(property);
+}
 
 export const deckDefaults = "grid-template: repeat(5, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr);";
 export const maxInput = 1400;

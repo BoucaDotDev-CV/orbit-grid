@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  createContext, Fragment, type Dispatch, type ReactNode, type SetStateAction,
-  useContext, useEffect, useId, useLayoutEffect, useRef, useState,
+  createContext, Fragment, type Dispatch, type PointerEventHandler, type ReactNode, type RefObject,
+  type SetStateAction, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState,
 } from "react";
 import { cssReference, type CssTerm } from "@/lib/css-reference";
 
@@ -16,70 +16,112 @@ export function CssHelpProvider({ children }: { children: ReactNode }) {
   return <HelpContext.Provider value={{ active, setActive }}>{children}</HelpContext.Provider>;
 }
 
-function HelpTerm({ term, label }: { term: CssTerm; label: string }) {
+export function useCssHelp(wrapper: RefObject<HTMLElement | null>) {
   const { active, setActive } = useContext(HelpContext);
   const id = useId();
   const open = active === id;
-  const wrapper = useRef<HTMLSpanElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const show = useCallback(() => setActive(id), [id, setActive]);
+  const hide = useCallback(() => {
+    setActive((current) => current === id ? null : current);
+  }, [id, setActive]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !wrapper.current?.contains(event.target)) hide();
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") hide();
+    }
+
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open, hide, wrapper]);
+
+  return { id, open, show, hide };
+}
+
+export function CssTooltip({ term, id, open, anchorRect, outsideRect, onPointerEnter, onPointerLeave }: {
+  term: CssTerm;
+  id: string;
+  open: boolean;
+  anchorRect: () => DOMRect | null;
+  outsideRect?: () => DOMRect | null;
+  onPointerEnter?: PointerEventHandler<HTMLSpanElement>;
+  onPointerLeave?: PointerEventHandler<HTMLSpanElement>;
+}) {
   const tooltip = useRef<HTMLSpanElement>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const entry = cssReference[term];
 
-  useEffect(() => () => clearTimeout(closeTimer.current), []);
-
   useLayoutEffect(() => {
-    if (!open || !trigger.current || !tooltip.current) return;
-    const anchor = trigger.current;
+    if (!open || !tooltip.current) return;
     const popup = tooltip.current;
     const margin = 8;
     const gap = 5;
 
     function position() {
-      const rect = anchor.getBoundingClientRect();
+      const rect = anchorRect();
+      if (!rect) return;
+      const bounds = outsideRect?.() ?? rect;
       const { offsetWidth: width, offsetHeight: height } = popup;
-      const below = window.innerHeight - rect.bottom;
-      const placeBelow = below >= height + gap + margin || below > rect.top;
-      const y = placeBelow ? rect.bottom + gap : rect.top - height - gap;
+      const below = window.innerHeight - bounds.bottom;
+      const fitsAbove = bounds.top >= height + gap + margin;
+      const fitsBelow = below >= height + gap + margin;
+      const nearerEdgeIsBelow = bounds.bottom - rect.bottom <= rect.top - bounds.top;
+      let placeBelow = fitsBelow;
+      if (fitsAbove === fitsBelow) {
+        placeBelow = fitsBelow ? nearerEdgeIsBelow : below > bounds.top;
+      }
+      const y = placeBelow ? bounds.bottom + gap : bounds.top - height - gap;
       popup.dataset.placement = placeBelow ? "below" : "above";
       popup.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin))}px`;
       popup.style.top = `${Math.max(margin, Math.min(y, window.innerHeight - height - margin))}px`;
     }
 
-    function dismiss() {
-      setActive((current) => current === id ? null : current);
-    }
-
-    function handleOutside(event: PointerEvent) {
-      if (event.target instanceof Node && !wrapper.current?.contains(event.target)) dismiss();
-    }
-
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") dismiss();
-    }
-
     position();
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
-    document.addEventListener("pointerdown", handleOutside);
-    document.addEventListener("keydown", handleEscape);
 
     return () => {
       window.removeEventListener("resize", position);
       window.removeEventListener("scroll", position, true);
-      document.removeEventListener("pointerdown", handleOutside);
-      document.removeEventListener("keydown", handleEscape);
     };
-  }, [open, id, setActive]);
+  }, [open, anchorRect, outsideRect]);
 
-  function show() {
+  return (
+    <span className="css-help-tooltip" role="tooltip" id={id} ref={tooltip} hidden={!open}
+      onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
+      <strong>{term === "repeat" || term === "minmax" ? `${term}()` : term}</strong>
+      <span>{entry.description}</span>
+      <code>{entry.example}</code>
+    </span>
+  );
+}
+
+function HelpTerm({ term, label }: { term: CssTerm; label: string }) {
+  const wrapper = useRef<HTMLSpanElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const anchorRect = useCallback(() => trigger.current?.getBoundingClientRect() ?? null, []);
+  const { id, open, show, hide } = useCssHelp(wrapper);
+
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+  function reveal() {
     clearTimeout(closeTimer.current);
-    setActive(id);
+    show();
   }
 
   function close() {
     clearTimeout(closeTimer.current);
-    setActive((current) => current === id ? null : current);
+    hide();
   }
 
   return (
@@ -87,7 +129,7 @@ function HelpTerm({ term, label }: { term: CssTerm; label: string }) {
       className="css-help"
       ref={wrapper}
       onPointerEnter={(event) => {
-        if (event.pointerType !== "touch") show();
+        if (event.pointerType !== "touch") reveal();
       }}
       onPointerLeave={(event) => {
         if (event.pointerType === "touch" || trigger.current?.matches(":focus-visible")) return;
@@ -100,16 +142,12 @@ function HelpTerm({ term, label }: { term: CssTerm; label: string }) {
         className="css-help-trigger"
         aria-describedby={id}
         onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible")) show();
+          if (event.currentTarget.matches(":focus-visible")) reveal();
         }}
         onBlur={close}
-        onClick={show}
+        onClick={reveal}
       >{label}</button>
-      <span className="css-help-tooltip" role="tooltip" id={id} ref={tooltip} hidden={!open}>
-        <strong>{term === "repeat" || term === "minmax" ? `${term}()` : term}</strong>
-        <span>{entry.description}</span>
-        <code>{entry.example}</code>
-      </span>
+      <CssTooltip term={term} id={id} open={open} anchorRect={anchorRect} />
     </span>
   );
 }

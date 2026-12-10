@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { deckDefaults, maxInput, prepareDraft, sameBox, sameLayout } from "@/lib/css-grid";
 import { type Declarations, type Scope, missions, modules, sectors } from "@/lib/missions";
 import { Board, type MeasuredBay } from "./board";
+import { CssEditorInput } from "./css-editor-input";
 import { CssHelpProvider, CssReferenceText } from "./css-help";
 import { Icon } from "./icons";
 
@@ -265,15 +266,8 @@ export function OrbitGame() {
                 <div className="line"><span aria-hidden="true">1</span><code><b>#{scope}</b> {"{"}</code></div>
                 <div className="input-row">
                   <div className="line-numbers" aria-hidden="true">2<br />3<br />4<br />5</div>
-                  <textarea ref={textarea} key={`${current}/${scope}`} id="mission-css" value={code}
-                    aria-label={`CSS declarations for #${scope}`} placeholder="/* Write your CSS here */"
-                    spellCheck={false} autoCorrect="off" autoCapitalize="off" maxLength={maxInput}
-                    onChange={(event) => edit(event.target.value)} onKeyDown={(event) => {
-                      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-                        event.preventDefault();
-                        run();
-                      }
-                    }} />
+                  <CssEditorInput key={`${current}/${scope}`} editor={textarea} scope={scope}
+                    value={code} edit={edit} run={run} />
                 </div>
                 <div className="line"><span aria-hidden="true">6</span><code>{"}"}</code></div>
               </div>
